@@ -4,12 +4,14 @@ sealed class StatusLaporan {
     data object Baru : StatusLaporan()
     data class Diproses(val petugas: String) : StatusLaporan()
     data class Selesai(val catatan: String) : StatusLaporan()
+    data class Ditolak(val alasan: String) : StatusLaporan()
 }
 
 fun StatusLaporan.label(): String = when (this) {
     StatusLaporan.Baru -> "Menunggu petugas"
     is StatusLaporan.Diproses -> "Ditangani $petugas"
     is StatusLaporan.Selesai -> "Selesai: $catatan"
+    is StatusLaporan.Ditolak -> "Ditolak: $alasan"
 }
 
 data class Laporan(
@@ -52,6 +54,9 @@ data class Laporan(
 }
 
 fun Laporan.ringkas(): String = "#$id $judul, $lokasi"
+
+fun Laporan.adaFoto(): Boolean =
+    !fotoUrl.isNullOrBlank() || fotoBytes != null
 
 data class Ruang(
     val kode: String,
