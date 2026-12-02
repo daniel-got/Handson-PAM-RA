@@ -26,3 +26,5 @@ suspend fun <T> muatAman(id: Int, sumber: Sumber<T>): Result<T> {
         Result.failure(Exception("Gagal memuat laporan #$id"))
     }
 }
+
+
