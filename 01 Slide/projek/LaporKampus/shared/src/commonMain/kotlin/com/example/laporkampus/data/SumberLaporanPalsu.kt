@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 
 class SumberLaporanPalsu : Sumber<Laporan> {
@@ -19,8 +18,14 @@ class SumberLaporanPalsu : Sumber<Laporan> {
         daftar.value.find { it.id == id }
             ?: throw NoSuchElementException("Laporan #$id tidak ditemukan")
 
-    override fun pantau(id: Int): Flow<Laporan> =
-        daftar.mapNotNull { list -> list.find { it.id == id } }
+    override fun pantau(id: Int): Flow<Laporan> = flow {
+        val dasar = ambil(id)
+        emit(dasar.copy(status = StatusLaporan.Baru))
+        delay(800)
+        emit(dasar.copy(status = StatusLaporan.Diproses("Teknisi Kampus")))
+        delay(800)
+        emit(dasar.copy(status = StatusLaporan.Selesai("Perbaikan selesai")))
+    }
 
     override fun pantauSemua(): Flow<List<Laporan>> = daftar.asStateFlow()
 

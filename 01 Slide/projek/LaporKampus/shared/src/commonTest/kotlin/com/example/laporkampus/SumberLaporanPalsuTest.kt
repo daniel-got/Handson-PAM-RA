@@ -52,6 +52,17 @@ class SumberLaporanPalsuTest {
     }
 
     @Test
+    fun pantauMemancarkanTigaStatusDenganCopy() = runTest {
+        val sumber = SumberLaporanPalsu()
+        val hasil = sumber.pantau(id = 1).toList()
+
+        assertEquals(3, hasil.size)
+        assertEquals(StatusLaporan.Baru, hasil[0].status)
+        assertTrue(hasil[1].status is StatusLaporan.Diproses)
+        assertTrue(hasil[2].status is StatusLaporan.Selesai)
+    }
+
+    @Test
     fun pantauStatusMemancarkanTransisiBaruDiprosesSelesai() = runTest {
         val sumber = SumberLaporanPalsu()
         val transisi = sumber.pantauStatus(id = 1).toList()
