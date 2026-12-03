@@ -1,49 +1,40 @@
 package com.example.laporkampus
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import com.example.laporkampus.data.SumberLaporanPalsu
+import com.example.laporkampus.model.ringkas
+import com.example.laporkampus.ui.daftar.LayarDaftar
+import kotlinx.coroutines.launch
 
 @Preview
 @Composable
 fun App() {
     MaterialTheme {
-        var tampilPlatform by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeContentPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        ) {
-            Text(
-                text = "LaporKampus",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                text = "${IdentitasPembuat.NAMA} (${IdentitasPembuat.NIM})",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Button(onClick = { tampilPlatform = !tampilPlatform }) {
-                Text("Cek platform")
-            }
-            AnimatedVisibility(tampilPlatform) {
-                Text(sapaan())
-            }
-        }
+        val sumber = remember { SumberLaporanPalsu() }
+        val daftarLaporan by sumber.pantauSemua().collectAsState(initial = emptyList())
+        val snackbarHostState = remember { SnackbarHostState() }
+        val scope = rememberCoroutineScope()
+
+        LayarDaftar(
+            daftarLaporan = daftarLaporan,
+            snackbarHostState = snackbarHostState,
+            onPilihLaporan = { laporan ->
+                scope.launch {
+                    snackbarHostState.showSnackbar(laporan.ringkas())
+                }
+            },
+            onTambahLaporan = {
+                scope.launch {
+                    snackbarHostState.showSnackbar("Formulir laporan baru akan hadir di fitur berikutnya")
+                }
+            },
+        )
     }
 }
