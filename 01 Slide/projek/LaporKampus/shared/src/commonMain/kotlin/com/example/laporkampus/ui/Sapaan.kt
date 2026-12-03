@@ -1,16 +1,18 @@
+package com.example.laporkampus.ui
+
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SapaanPelapor(nama: String) {
+fun SapaanPelapor(
+    nama: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
-        text = "halo, $nama",
+        text = "Halo, $nama",
         fontSize = 24.sp,
+        modifier = modifier,
     )
-}
-
-@Composable
-fun App(){
-    SapaanPelapor(nama = "Daniel")
 }
