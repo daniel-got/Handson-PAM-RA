@@ -11,6 +11,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,7 +22,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.example.laporkampus.data.PenyimpananLaporan
+import com.example.laporkampus.data.LaporanApi
+import com.example.laporkampus.data.Sumber
+import com.example.laporkampus.data.SumberLaporanJaringan
+import com.example.laporkampus.data.buatClient
+import com.example.laporkampus.model.Laporan
 import com.example.laporkampus.nav.RuteAsisten
 import com.example.laporkampus.nav.RuteBeranda
 import com.example.laporkampus.nav.RuteDetail
@@ -30,7 +35,8 @@ import com.example.laporkampus.nav.RuteProfil
 import com.example.laporkampus.nav.TAB
 import com.example.laporkampus.nav.pindahTab
 import com.example.laporkampus.ui.asisten.LayarAsisten
-import com.example.laporkampus.ui.daftar.LayarDaftar
+import com.example.laporkampus.ui.daftar.DaftarScreen
+import com.example.laporkampus.ui.daftar.DaftarViewModel
 import com.example.laporkampus.ui.detail.DetailViewModel
 import com.example.laporkampus.ui.detail.LayarDetail
 import com.example.laporkampus.ui.form.FormLaporanScreen
@@ -41,6 +47,9 @@ import com.example.laporkampus.ui.profil.LayarProfil
 @Composable
 fun App() {
     MaterialTheme {
+        val sumber: Sumber<Laporan> = remember {
+            SumberLaporanJaringan(LaporanApi(buatClient()))
+        }
         val nav = rememberNavController()
         val entryAktif by nav.currentBackStackEntryAsState()
         val tampilkanBottomBar = TAB.any { tab ->
@@ -72,12 +81,12 @@ fun App() {
                     .consumeWindowInsets(bottomPadding),
             ) {
                 composable<RuteBeranda> {
-                    val daftarLaporan by PenyimpananLaporan
-                        .pantauSemua()
-                        .collectAsStateWithLifecycle(initialValue = emptyList())
+                    val daftarViewModel: DaftarViewModel = viewModel {
+                        DaftarViewModel(sumber)
+                    }
 
-                    LayarDaftar(
-                        daftarLaporan = daftarLaporan,
+                    DaftarScreen(
+                        viewModel = daftarViewModel,
                         onPilihLaporan = { laporan ->
                             nav.navigate(RuteDetail(laporan.id))
                         },
@@ -90,7 +99,7 @@ fun App() {
                 composable<RuteDetail> { entry ->
                     val rute = entry.toRoute<RuteDetail>()
                     val detailViewModel: DetailViewModel = viewModel {
-                        DetailViewModel(rute.id, PenyimpananLaporan)
+                        DetailViewModel(rute.id, sumber)
                     }
                     val state by detailViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -102,7 +111,7 @@ fun App() {
 
                 composable<RuteForm> {
                     val formViewModel: FormLaporanViewModel = viewModel {
-                        FormLaporanViewModel(PenyimpananLaporan)
+                        FormLaporanViewModel(sumber)
                     }
 
                     FormLaporanScreen(

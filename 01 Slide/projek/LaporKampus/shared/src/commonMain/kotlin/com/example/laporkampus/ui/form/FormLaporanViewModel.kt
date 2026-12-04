@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.laporkampus.data.PenyimpananLaporan
 import com.example.laporkampus.data.Sumber
+import com.example.laporkampus.data.pesanUntuk
 import com.example.laporkampus.model.Laporan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +79,7 @@ class FormLaporanViewModel(
                     it.copy(
                         sedangMengirim = false,
                         pengirimanBerhasil = false,
-                        pesan = e.message?.takeIf(String::isNotBlank) ?: "Gagal mengirim laporan",
+                        pesan = pesanUntuk(e),
                     )
                 }
             }

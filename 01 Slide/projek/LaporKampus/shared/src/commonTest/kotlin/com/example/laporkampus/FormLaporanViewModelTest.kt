@@ -118,7 +118,7 @@ class FormLaporanViewModelTest {
         assertEquals("Listrik", state.kategori)
         assertEquals("Tinggi", state.urgensi)
         assertEquals("3 lampu mati", state.deskripsi)
-        assertEquals("Koneksi gagal", state.pesan)
+        assertEquals("Tidak bisa terhubung. Periksa internet.", state.pesan)
     }
 
     @Test
