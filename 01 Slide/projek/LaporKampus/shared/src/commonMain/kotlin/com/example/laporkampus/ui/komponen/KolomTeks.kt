@@ -18,6 +18,7 @@ fun KolomTeks(
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else 4,
     enabled: Boolean = true,
+    isError: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val infoPendukung = when {
@@ -37,6 +38,7 @@ fun KolomTeks(
         minLines = minLines,
         maxLines = maxLines,
         enabled = enabled,
+        isError = isError,
         modifier = modifier.fillMaxWidth(),
     )
 }

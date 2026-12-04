@@ -1,0 +1,164 @@
+package com.example.laporkampus
+
+import com.example.laporkampus.data.Sumber
+import com.example.laporkampus.data.SumberLaporanPalsu
+import com.example.laporkampus.model.Laporan
+import com.example.laporkampus.ui.form.FormLaporanUiState
+import com.example.laporkampus.ui.form.FormLaporanViewModel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class FormLaporanViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @BeforeTest
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @AfterTest
+    fun teardown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun ubahJudulMembatasiInputMaksimalEmpatPuluhKarakter() {
+        val viewModel = FormLaporanViewModel(SumberLaporanPalsu())
+        val judulPanjang = "A".repeat(55)
+
+        viewModel.ubahJudul(judulPanjang)
+
+        assertEquals("A".repeat(40), viewModel.uiState.value.judul)
+    }
+
+    @Test
+    fun kirimTidakMengirimSaatFormBelumValid() = runTest {
+        val sumber = SumberLaporanPalsu()
+        val jumlahAwal = sumber.semua().size
+        val viewModel = FormLaporanViewModel(sumber)
+
+        viewModel.ubahJudul("AC")
+        viewModel.ubahLokasi("GKU 1")
+        viewModel.kirim()
+        advanceUntilIdle()
+
+        assertEquals(jumlahAwal, sumber.semua().size)
+        assertEquals("AC", viewModel.uiState.value.judul)
+    }
+
+    @Test
+    fun kirimBerhasilMenyimpanKeSumberMengosongkanFormDanMenampilkanPesan() = runTest {
+        val sumber = SumberLaporanPalsu()
+        val jumlahAwal = sumber.semua().size
+        val viewModel = FormLaporanViewModel(sumber)
+
+        viewModel.ubahJudul("  AC bocor di kelas  ")
+        viewModel.ubahLokasi("  GKU 1 R202  ")
+        viewModel.ubahKategori("AC")
+        viewModel.ubahUrgensi("Tinggi")
+        viewModel.ubahDeskripsi("Air menetes ke lantai")
+        viewModel.kirim()
+        advanceUntilIdle()
+
+        val daftarTerbaru = sumber.pantauSemua().first()
+        assertEquals(jumlahAwal + 1, daftarTerbaru.size)
+        val tersimpan = daftarTerbaru.last()
+        assertEquals("AC bocor di kelas", tersimpan.judul)
+        assertEquals("GKU 1 R202", tersimpan.lokasi)
+        assertEquals("AC", tersimpan.kategori)
+        assertEquals("Tinggi", tersimpan.urgensi)
+        assertEquals("Air menetes ke lantai", tersimpan.deskripsi)
+
+        assertEquals(
+            FormLaporanUiState(pengirimanBerhasil = true, pesan = "Laporan terkirim"),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun kirimGagalMempertahankanIsianPelaporDanMenampilkanPesanGalat() = runTest {
+        val sumberGagal = buatSumberKirim { throw IllegalStateException("Koneksi gagal") }
+        val viewModel = FormLaporanViewModel(sumberGagal)
+
+        viewModel.ubahJudul("Lampu padam")
+        viewModel.ubahLokasi("Labtek 1 R104")
+        viewModel.ubahKategori("Listrik")
+        viewModel.ubahUrgensi("Tinggi")
+        viewModel.ubahDeskripsi("3 lampu mati")
+        viewModel.kirim()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.sedangMengirim)
+        assertFalse(state.pengirimanBerhasil)
+        assertEquals("Lampu padam", state.judul)
+        assertEquals("Labtek 1 R104", state.lokasi)
+        assertEquals("Listrik", state.kategori)
+        assertEquals("Tinggi", state.urgensi)
+        assertEquals("3 lampu mati", state.deskripsi)
+        assertEquals("Koneksi gagal", state.pesan)
+    }
+
+    @Test
+    fun sedangMengirimAktifSelamaKirimBerjalanDanMencegahKirimGanda() = runTest {
+        val gerbang = CompletableDeferred<Unit>()
+        var jumlahPanggilan = 0
+        val sumberTertunda = buatSumberKirim { baru ->
+            jumlahPanggilan += 1
+            gerbang.await()
+            baru.copy(id = 99)
+        }
+        val viewModel = FormLaporanViewModel(sumberTertunda)
+
+        viewModel.ubahJudul("Keran bocor")
+        viewModel.ubahLokasi("Perpustakaan")
+        viewModel.kirim()
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.sedangMengirim)
+        assertFalse(viewModel.uiState.value.bisaKirim)
+
+        viewModel.kirim()
+        runCurrent()
+        assertEquals(1, jumlahPanggilan)
+
+        gerbang.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.sedangMengirim)
+        assertTrue(viewModel.uiState.value.pengirimanBerhasil)
+        assertEquals("Laporan terkirim", viewModel.uiState.value.pesan)
+
+        viewModel.bersihkanPesan()
+        assertFalse(viewModel.uiState.value.pengirimanBerhasil)
+        assertEquals(null, viewModel.uiState.value.pesan)
+    }
+
+    private fun buatSumberKirim(
+        saatKirim: suspend (Laporan) -> Laporan,
+    ): Sumber<Laporan> = object : Sumber<Laporan> {
+        override suspend fun semua(): List<Laporan> = emptyList()
+        override suspend fun ambil(id: Int): Laporan = throw NoSuchElementException()
+        override fun pantau(id: Int): Flow<Laporan> = emptyFlow()
+        override fun pantauSemua(): Flow<List<Laporan>> = emptyFlow()
+        override suspend fun kirim(baru: Laporan): Laporan = saatKirim(baru)
+        override suspend fun segarkan() {}
+    }
+}
