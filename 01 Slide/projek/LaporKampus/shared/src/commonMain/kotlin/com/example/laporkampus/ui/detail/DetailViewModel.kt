@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.laporkampus.data.PenyimpananLaporan
 import com.example.laporkampus.data.Sumber
+import com.example.laporkampus.logKampus
 import com.example.laporkampus.model.Laporan
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +25,12 @@ class DetailViewModel(
     val uiState: StateFlow<DetailUiState> = sumber.pantauSemua()
         .map { semua ->
             val laporan = semua.find { it.id == id }
-            if (laporan == null) DetailUiState.TidakDitemukan else DetailUiState.Ada(laporan)
+            if (laporan == null) {
+                logKampus("DetailViewModel", "Laporan #$id tidak ditemukan")
+                DetailUiState.TidakDitemukan
+            } else {
+                DetailUiState.Ada(laporan)
+            }
         }
         .stateIn(
             scope = viewModelScope,

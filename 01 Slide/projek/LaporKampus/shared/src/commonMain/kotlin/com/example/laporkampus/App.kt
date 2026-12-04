@@ -12,32 +12,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.example.laporkampus.ai.buatAsistenDefault
-import com.example.laporkampus.data.DriverFactory
-import com.example.laporkampus.data.LaporanApi
 import com.example.laporkampus.data.PengaturanAplikasi
-import com.example.laporkampus.data.PengaturanSqlDelight
 import com.example.laporkampus.data.PengaturanSumber
-import com.example.laporkampus.data.PenyimpanDraf
-import com.example.laporkampus.data.PenyimpanDrafSqlDelight
-import com.example.laporkampus.data.Sumber
-import com.example.laporkampus.data.SumberLaporanOffline
-import com.example.laporkampus.data.SumberLaporanPalsu
-import com.example.laporkampus.data.buatClient
-import com.example.laporkampus.db.LaporKampusDb
-import com.example.laporkampus.model.Laporan
+import com.example.laporkampus.di.dataModule
+import com.example.laporkampus.di.modulPreview
+import com.example.laporkampus.di.uiModule
 import com.example.laporkampus.nav.RuteAsisten
 import com.example.laporkampus.nav.RuteBeranda
 import com.example.laporkampus.nav.RuteDetail
@@ -45,50 +35,41 @@ import com.example.laporkampus.nav.RuteForm
 import com.example.laporkampus.nav.RuteProfil
 import com.example.laporkampus.nav.TAB
 import com.example.laporkampus.nav.pindahTab
-import com.example.laporkampus.ui.asisten.AsistenViewModel
 import com.example.laporkampus.ui.asisten.LayarAsisten
 import com.example.laporkampus.ui.daftar.DaftarScreen
-import com.example.laporkampus.ui.daftar.DaftarViewModel
 import com.example.laporkampus.ui.detail.DetailViewModel
 import com.example.laporkampus.ui.detail.LayarDetail
 import com.example.laporkampus.ui.form.FormLaporanScreen
 import com.example.laporkampus.ui.form.FormLaporanViewModel
 import com.example.laporkampus.ui.profil.LayarProfil
-import com.example.laporkampus.ui.profil.ProfilViewModel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
-
-private class PengaturanMemori : PengaturanSumber {
-    private val aliran = MutableStateFlow(PengaturanAplikasi())
-    override fun pantau(): Flow<PengaturanAplikasi> = aliran
-    override suspend fun simpanNama(nama: String) {
-        aliran.update { it.copy(namaPelapor = nama.trim().ifBlank { IdentitasPembuat.NAMA }) }
-    }
-    override suspend fun ubahTemaGelap(gelap: Boolean) {
-        aliran.update { it.copy(temaGelap = gelap) }
-    }
-}
+import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.module.Module
+import org.koin.core.parameter.parametersOf
+import org.koin.dsl.koinConfiguration
 
 @Preview
 @Composable
-fun App(driverFactory: DriverFactory? = null) {
-    val db = remember(driverFactory) { driverFactory?.let { LaporKampusDb(it.createDriver()) } }
-    val httpClient = remember { buatClient() }
-    val asistenLaporan = remember(httpClient) { buatAsistenDefault(httpClient) }
-    val sumber: Sumber<Laporan> = remember(db, httpClient) {
-        if (db != null) {
-            SumberLaporanOffline(db, LaporanApi(httpClient))
-        } else {
-            SumberLaporanPalsu()
-        }
+fun App(modulPlatform: Module? = null) {
+    val daftarModul = if (modulPlatform != null) {
+        listOf(modulPlatform, dataModule, uiModule)
+    } else {
+        listOf(modulPreview, uiModule)
     }
-    val penyimpanDraf: PenyimpanDraf? = remember(db) {
-        db?.let { PenyimpanDrafSqlDelight(it.drafQueries) }
+
+    KoinApplication(
+        configuration = koinConfiguration {
+            modules(daftarModul)
+        },
+    ) {
+        LaporKampusKonten()
     }
-    val pengaturanSumber: PengaturanSumber = remember(db) {
-        if (db != null) PengaturanSqlDelight(db.pengaturanQueries) else PengaturanMemori()
-    }
+}
+
+@Composable
+private fun LaporKampusKonten() {
+    val pengaturanSumber: PengaturanSumber = koinInject()
     val pengaturan by pengaturanSumber.pantau().collectAsStateWithLifecycle(
         initialValue = PengaturanAplikasi(),
     )
@@ -127,12 +108,7 @@ fun App(driverFactory: DriverFactory? = null) {
                     .consumeWindowInsets(bottomPadding),
             ) {
                 composable<RuteBeranda> {
-                    val daftarViewModel: DaftarViewModel = viewModel {
-                        DaftarViewModel(sumber)
-                    }
-
                     DaftarScreen(
-                        viewModel = daftarViewModel,
                         onPilihLaporan = { laporan ->
                             nav.navigate(RuteDetail(laporan.id))
                         },
@@ -144,9 +120,9 @@ fun App(driverFactory: DriverFactory? = null) {
 
                 composable<RuteDetail> { entry ->
                     val rute = entry.toRoute<RuteDetail>()
-                    val detailViewModel: DetailViewModel = viewModel {
-                        DetailViewModel(rute.id, sumber)
-                    }
+                    val detailViewModel: DetailViewModel = koinViewModel(
+                        parameters = { parametersOf(rute.id) },
+                    )
                     val state by detailViewModel.uiState.collectAsStateWithLifecycle()
 
                     LayarDetail(
@@ -157,15 +133,15 @@ fun App(driverFactory: DriverFactory? = null) {
 
                 composable<RuteForm> { entry ->
                     val rute = entry.toRoute<RuteForm>()
-                    val formViewModel: FormLaporanViewModel = viewModel {
-                        FormLaporanViewModel(sumber, penyimpanDraf).apply {
-                            terapkanSaran(
-                                kategori = rute.kategori,
-                                lokasi = rute.lokasi,
-                                urgensi = rute.urgensi,
-                                deskripsi = rute.deskripsi,
-                            )
-                        }
+                    val formViewModel: FormLaporanViewModel = koinViewModel()
+
+                    LaunchedEffect(rute) {
+                        formViewModel.terapkanSaranDariRute(
+                            kategori = rute.kategori,
+                            lokasi = rute.lokasi,
+                            urgensi = rute.urgensi,
+                            deskripsi = rute.deskripsi,
+                        )
                     }
 
                     FormLaporanScreen(
@@ -182,11 +158,7 @@ fun App(driverFactory: DriverFactory? = null) {
                 }
 
                 composable<RuteAsisten> {
-                    val asistenViewModel: AsistenViewModel = viewModel {
-                        AsistenViewModel(asistenLaporan)
-                    }
                     LayarAsisten(
-                        viewModel = asistenViewModel,
                         onPakaiSaran = { saran, deskripsiInput ->
                             nav.navigate(
                                 RuteForm(
@@ -201,10 +173,7 @@ fun App(driverFactory: DriverFactory? = null) {
                 }
 
                 composable<RuteProfil> {
-                    val profilViewModel: ProfilViewModel = viewModel {
-                        ProfilViewModel(pengaturanSumber)
-                    }
-                    LayarProfil(viewModel = profilViewModel)
+                    LayarProfil()
                 }
             }
         }

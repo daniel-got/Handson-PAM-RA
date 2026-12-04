@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.laporkampus.IdentitasPembuat
 import com.example.laporkampus.data.PengaturanSumber
+import com.example.laporkampus.logKampus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +48,7 @@ class ProfilViewModel(
         sudahEditNama = false
         viewModelScope.launch {
             pengaturanSumber.simpanNama(nama)
+            logKampus("ProfilViewModel", "Nama pelapor diperbarui")
             _uiState.update { it.copy(namaInput = nama, pesan = "Nama pelapor tersimpan") }
         }
     }
@@ -54,6 +56,7 @@ class ProfilViewModel(
     fun ubahTemaGelap(gelap: Boolean) {
         viewModelScope.launch {
             pengaturanSumber.ubahTemaGelap(gelap)
+            logKampus("ProfilViewModel", "Tema gelap diubah ke $gelap")
         }
     }
 }

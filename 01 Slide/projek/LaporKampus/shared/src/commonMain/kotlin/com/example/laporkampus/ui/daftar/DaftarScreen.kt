@@ -22,10 +22,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.laporkampus.model.Laporan
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun DaftarScreen(
-    viewModel: DaftarViewModel,
+    viewModel: DaftarViewModel = koinViewModel(),
     onPilihLaporan: (Laporan) -> Unit = {},
     onTambahLaporan: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -124,8 +125,12 @@ private fun PesanGagal(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("pesan_gagal_daftar"),
             )
-            Button(onClick = onCobaLagi) {
+            Button(
+                onClick = onCobaLagi,
+                modifier = Modifier.testTag("tombol_coba_lagi"),
+            ) {
                 Text("Coba lagi")
             }
         }

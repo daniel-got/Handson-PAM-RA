@@ -41,7 +41,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.laporkampus.model.GEDUNG
 import com.example.laporkampus.model.KATEGORI
 import com.example.laporkampus.model.URGENSI
@@ -49,11 +48,12 @@ import com.example.laporkampus.platform.rememberAmbilFoto
 import com.example.laporkampus.platform.rememberBukaPengaturan
 import com.example.laporkampus.ui.komponen.IkonKampus
 import com.example.laporkampus.ui.komponen.KolomTeks
+import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormLaporanScreen(
-    viewModel: FormLaporanViewModel = viewModel { FormLaporanViewModel() },
+    viewModel: FormLaporanViewModel = koinViewModel(),
     onKembali: () -> Unit = {},
     onBerhasilKirim: (Int) -> Unit = {},
     modifier: Modifier = Modifier,

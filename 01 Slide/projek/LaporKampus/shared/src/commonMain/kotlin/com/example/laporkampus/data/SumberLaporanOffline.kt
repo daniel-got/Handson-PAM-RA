@@ -5,6 +5,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.example.laporkampus.db.LaporKampusDb
 import com.example.laporkampus.db.LaporanEntity
+import com.example.laporkampus.logKampus
 import com.example.laporkampus.model.Laporan
 import com.example.laporkampus.model.StatusLaporan
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,7 @@ class SumberLaporanOffline(
             val idUnik = maxOf(respons.id, maxId + 1)
             val tersimpan = baru.copy(id = idUnik, status = StatusLaporan.Baru)
             simpanKeDb(tersimpan, isLokal = 1L)
+            logKampus("Penyimpanan", "Laporan lokal #${tersimpan.id} tersimpan ke SQLDelight")
             tersimpan
         }
     }
@@ -81,6 +83,7 @@ class SumberLaporanOffline(
                     }
                 }
             }
+            logKampus("Penyimpanan", "Sinkronisasi ${dariServer.size} laporan ke SQLDelight selesai")
         }
     }
 

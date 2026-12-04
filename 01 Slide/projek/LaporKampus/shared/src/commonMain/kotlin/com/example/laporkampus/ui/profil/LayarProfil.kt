@@ -27,10 +27,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.laporkampus.IdentitasPembuat
 import com.example.laporkampus.sapaan
 import com.example.laporkampus.ui.komponen.KolomTeks
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun LayarProfil(
-    viewModel: ProfilViewModel? = null,
+    viewModel: ProfilViewModel? = koinViewModel(),
     modifier: Modifier = Modifier,
 ) {
     if (viewModel == null) {

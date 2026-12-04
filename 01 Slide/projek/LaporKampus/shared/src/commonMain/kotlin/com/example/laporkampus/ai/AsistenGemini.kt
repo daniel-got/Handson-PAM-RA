@@ -1,5 +1,6 @@
 package com.example.laporkampus.ai
 
+import com.example.laporkampus.logKampus
 import com.example.laporkampus.model.GEDUNG
 import com.example.laporkampus.model.KATEGORI
 import com.example.laporkampus.model.URGENSI
@@ -64,11 +65,15 @@ class AsistenGemini(
             }
 
             val mentah = json.decodeFromString<SaranLaporan>(teksJson)
-            Result.success(normalisasiSaran(mentah))
+            val hasil = normalisasiSaran(mentah)
+            logKampus("AI", "Gemini menyarankan ${hasil.kategori}/${hasil.gedung}/${hasil.urgensi}")
+            Result.success(hasil)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.failure(IllegalStateException(petakanGalat(e), e))
+            val pesan = petakanGalat(e)
+            logKampus("AI", "Gagal memanggil Gemini: $pesan")
+            Result.failure(IllegalStateException(pesan, e))
         }
     }
 

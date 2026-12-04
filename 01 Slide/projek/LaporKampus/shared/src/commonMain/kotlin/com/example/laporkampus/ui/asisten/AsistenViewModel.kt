@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.laporkampus.ai.AsistenLaporan
 import com.example.laporkampus.ai.AsistenPalsu
+import com.example.laporkampus.logKampus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,12 +43,13 @@ class AsistenViewModel(
             try {
                 asisten.sarankan(masukan).fold(
                     onSuccess = { saran ->
+                        logKampus("AsistenViewModel", "Saran diterima: ${saran.kategori}/${saran.gedung}")
                         _uiState.value = AsistenUiState.Saran(saran)
                     },
                     onFailure = { err ->
-                        _uiState.value = AsistenUiState.Gagal(
-                            err.message ?: "Gagal meminta saran AI. Coba lagi.",
-                        )
+                        val pesan = err.message ?: "Gagal meminta saran AI. Coba lagi."
+                        logKampus("AsistenViewModel", "Permintaan saran gagal: $pesan")
+                        _uiState.value = AsistenUiState.Gagal(pesan)
                     },
                 )
             } catch (e: CancellationException) {

@@ -2,6 +2,7 @@ package com.example.laporkampus.data
 
 import com.example.laporkampus.model.Laporan
 import com.example.laporkampus.model.StatusLaporan
+import com.example.laporkampus.model.URGENSI
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -10,6 +11,7 @@ data class LaporanDto(
     val title: String,
     val body: String = "",
     val userId: Int = 1,
+    val urgensi: String? = null,
 )
 
 @Serializable
@@ -58,9 +60,21 @@ fun LaporanDto.keLaporan(): Laporan {
         fotoUrl = null,
         status = status,
         kategori = template.kategori,
-        urgensi = template.urgensi,
+        urgensi = urgensi?.let { konversiKodeUrgensi(it) } ?: template.urgensi,
         deskripsi = body.replace('\n', ' ').trim(),
     )
+}
+
+fun parseIdAman(
+    teks: String?,
+    cadangan: Int = 0,
+): Int = teks?.trim()?.toIntOrNull() ?: cadangan
+
+fun konversiKodeUrgensi(kode: String?): String = when (kode?.trim()?.toIntOrNull()) {
+    1 -> URGENSI[0]
+    2 -> URGENSI[1]
+    3 -> URGENSI[2]
+    else -> "Sedang"
 }
 
 fun Laporan.keLaporanBaruDto(): LaporanBaruDto {

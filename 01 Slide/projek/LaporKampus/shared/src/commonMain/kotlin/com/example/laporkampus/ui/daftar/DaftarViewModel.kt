@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.laporkampus.data.Sumber
 import com.example.laporkampus.data.pesanUntuk
+import com.example.laporkampus.logKampus
 import com.example.laporkampus.model.Laporan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -67,7 +68,9 @@ class DaftarViewModel(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        StatusSegarkan.Gagal(pesanUntuk(e))
+        val pesan = pesanUntuk(e)
+        logKampus("DaftarViewModel", "Segarkan gagal: $pesan")
+        StatusSegarkan.Gagal(pesan)
     }
 
     companion object {

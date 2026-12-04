@@ -5,6 +5,7 @@ import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.example.laporkampus.IdentitasPembuat
 import com.example.laporkampus.db.Pengaturan
 import com.example.laporkampus.db.PengaturanQueries
+import com.example.laporkampus.logKampus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -59,6 +60,7 @@ class PengaturanSqlDelight(
             val saatIni = queries.ambilPengaturan().executeAsOneOrNull()
             val (namaPelapor, temaGelap) = ubah(saatIni)
             queries.simpanPengaturan(namaPelapor = namaPelapor, temaGelap = temaGelap)
+            logKampus("Pengaturan", "Pengaturan tersimpan (temaGelap=${temaGelap != 0L})")
         }
     }
 }

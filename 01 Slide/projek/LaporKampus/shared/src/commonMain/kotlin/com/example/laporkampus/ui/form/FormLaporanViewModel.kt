@@ -7,6 +7,7 @@ import com.example.laporkampus.data.PenyimpanDraf
 import com.example.laporkampus.data.PenyimpananLaporan
 import com.example.laporkampus.data.Sumber
 import com.example.laporkampus.data.pesanUntuk
+import com.example.laporkampus.logKampus
 import com.example.laporkampus.model.KATEGORI
 import com.example.laporkampus.model.Laporan
 import com.example.laporkampus.model.URGENSI
@@ -31,6 +32,7 @@ class FormLaporanViewModel(
     private val _uiState = MutableStateFlow(FormLaporanUiState())
     val uiState: StateFlow<FormLaporanUiState> = _uiState.asStateFlow()
     private var sudahDiubahPelapor = false
+    private var sudahTerapkanSaranAwal = false
 
     init {
         if (penyimpanDraf != null) {
@@ -107,6 +109,17 @@ class FormLaporanViewModel(
         _uiState.update { it.copy(izinKameraDitolak = true) }
     }
 
+    fun terapkanSaranDariRute(
+        kategori: String,
+        lokasi: String,
+        urgensi: String,
+        deskripsi: String,
+    ) {
+        if (sudahTerapkanSaranAwal) return
+        sudahTerapkanSaranAwal = true
+        terapkanSaran(kategori = kategori, lokasi = lokasi, urgensi = urgensi, deskripsi = deskripsi)
+    }
+
     fun terapkanSaran(
         kategori: String,
         lokasi: String,
@@ -164,6 +177,7 @@ class FormLaporanViewModel(
                     ),
                 )
                 penyimpanDraf?.hapus()
+                logKampus("FormViewModel", "Laporan #${tersimpan.id} berhasil dikirim")
                 _uiState.value = FormLaporanUiState(
                     pengirimanBerhasil = true,
                     idLaporanBaru = tersimpan.id,
@@ -172,11 +186,13 @@ class FormLaporanViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                val pesan = pesanUntuk(e)
+                logKampus("FormViewModel", "Gagal kirim laporan: $pesan")
                 _uiState.update {
                     it.copy(
                         sedangMengirim = false,
                         pengirimanBerhasil = false,
-                        pesan = pesanUntuk(e),
+                        pesan = pesan,
                     )
                 }
             }
