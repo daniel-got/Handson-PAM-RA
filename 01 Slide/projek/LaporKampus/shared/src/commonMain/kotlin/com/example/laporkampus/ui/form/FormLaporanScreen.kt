@@ -1,5 +1,6 @@
 package com.example.laporkampus.ui.form
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,12 +32,18 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.decodeToImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.laporkampus.platform.rememberAmbilFoto
+import com.example.laporkampus.platform.rememberBukaPengaturan
 import com.example.laporkampus.ui.komponen.IkonKampus
 import com.example.laporkampus.ui.komponen.KolomTeks
 
@@ -60,6 +68,11 @@ fun FormLaporanScreen(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val ambilFoto = rememberAmbilFoto(
+        onHasil = viewModel::lampirkanFoto,
+        onIzinDitolak = viewModel::tandaiIzinKameraDitolak,
+    )
+    val bukaPengaturan = rememberBukaPengaturan()
 
     LaunchedEffect(uiState.idLaporanBaru) {
         val idBaru = uiState.idLaporanBaru
@@ -143,6 +156,15 @@ fun FormLaporanScreen(
                 modifier = Modifier.testTag("input_deskripsi"),
             )
 
+            BagianFoto(
+                fotoBytes = uiState.fotoBytes,
+                izinKameraDitolak = uiState.izinKameraDitolak,
+                enabled = !uiState.sedangMengirim,
+                onAmbilFoto = ambilFoto,
+                onHapusFoto = viewModel::hapusFoto,
+                onBukaPengaturan = bukaPengaturan,
+            )
+
             uiState.pesan?.let { pesan ->
                 val sukses = uiState.pengirimanBerhasil
                 Surface(
@@ -209,6 +231,141 @@ fun FormLaporanScreen(
             }
         }
     }
+}
+
+@Composable
+private fun BagianFoto(
+    fotoBytes: ByteArray?,
+    izinKameraDitolak: Boolean,
+    enabled: Boolean,
+    onAmbilFoto: () -> Unit,
+    onHapusFoto: () -> Unit,
+    onBukaPengaturan: (() -> Unit)?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Foto bukti (opsional)",
+            style = MaterialTheme.typography.labelLarge,
+        )
+
+        if (fotoBytes != null) {
+            val pratinjauBitmap = remember(fotoBytes) {
+                runCatching { fotoBytes.decodeToImageBitmap() }.getOrNull()
+            }
+            val ukuranTeks = if (fotoBytes.size >= 1024) {
+                "${fotoBytes.size / 1024} KB"
+            } else {
+                "${fotoBytes.size} B"
+            }
+            KartuSekunderFoto(testTag = "pratinjau_foto") {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (pratinjauBitmap != null) {
+                        Image(
+                            bitmap = pratinjauBitmap,
+                            contentDescription = "Pratinjau foto bukti",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = IkonKampus.Foto,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Foto terlampir ($ukuranTeks)",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = onAmbilFoto,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f).testTag("tombol_ganti_foto"),
+                ) {
+                    Text("Ganti foto")
+                }
+                TextButton(
+                    onClick = onHapusFoto,
+                    enabled = enabled,
+                    modifier = Modifier.testTag("tombol_hapus_foto"),
+                ) {
+                    Text("Hapus foto")
+                }
+            }
+        } else {
+            OutlinedButton(
+                onClick = onAmbilFoto,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth().testTag("tombol_ambil_foto"),
+            ) {
+                Icon(
+                    imageVector = IkonKampus.Foto,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Ambil foto bukti")
+            }
+        }
+
+        if (izinKameraDitolak) {
+            KartuSekunderFoto(testTag = "pesan_izin_kamera") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Tanpa foto, laporan tetap terkirim.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (onBukaPengaturan != null) {
+                        TextButton(
+                            onClick = onBukaPengaturan,
+                            modifier = Modifier.testTag("tombol_buka_pengaturan"),
+                        ) {
+                            Text("Buka Pengaturan")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KartuSekunderFoto(
+    testTag: String,
+    konten: @Composable () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth().testTag(testTag),
+        content = konten,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

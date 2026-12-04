@@ -48,4 +48,29 @@ class FormLaporanUiStateTest {
 
         assertFalse(state.bisaKirim)
     }
+
+    @Test
+    fun izinKameraDitolakTetapMembolehkanKirimDanFotoTerdeteksiDenganBenar() {
+        val stateTanpaFoto = FormLaporanUiState(
+            judul = "Kran bocor",
+            lokasi = "GKU 1",
+            izinKameraDitolak = true,
+        )
+        assertTrue(stateTanpaFoto.bisaKirim)
+        assertFalse(stateTanpaFoto.adaFoto)
+
+        val stateA = FormLaporanUiState(
+            judul = "Kran bocor",
+            lokasi = "GKU 1",
+            fotoBytes = byteArrayOf(1, 2, 3),
+        )
+        val stateB = FormLaporanUiState(
+            judul = "Kran bocor",
+            lokasi = "GKU 1",
+            fotoBytes = byteArrayOf(1, 2, 3),
+        )
+        assertTrue(stateA.adaFoto)
+        assertEquals(stateA, stateB)
+        assertEquals(stateA.hashCode(), stateB.hashCode())
+    }
 }

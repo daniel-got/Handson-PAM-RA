@@ -92,6 +92,19 @@ class FormLaporanViewModel(
         it.copy(deskripsi = nilai)
     }
 
+    fun lampirkanFoto(data: ByteArray?) {
+        if (data == null || data.isEmpty()) return
+        _uiState.update { it.copy(fotoBytes = data, izinKameraDitolak = false, pesan = null) }
+    }
+
+    fun hapusFoto() {
+        _uiState.update { it.copy(fotoBytes = null) }
+    }
+
+    fun tandaiIzinKameraDitolak() {
+        _uiState.update { it.copy(izinKameraDitolak = true) }
+    }
+
     private inline fun perbaruiInput(ubah: (FormLaporanUiState) -> FormLaporanUiState) {
         sudahDiubahPelapor = true
         _uiState.update { ubah(it).copy(pengirimanBerhasil = false, pesan = null) }
@@ -126,6 +139,7 @@ class FormLaporanViewModel(
                         kategori = saatIni.kategori.trim().ifBlank { "Lainnya" },
                         urgensi = saatIni.urgensi.trim().ifBlank { "Sedang" },
                         deskripsi = saatIni.deskripsi.trim(),
+                        fotoBytes = saatIni.fotoBytes,
                     ),
                 )
                 penyimpanDraf?.hapus()

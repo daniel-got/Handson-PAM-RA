@@ -206,6 +206,66 @@ class FormLaporanViewModelTest {
         assertNull(drafUji.tersimpan)
     }
 
+    @Test
+    fun lampirkanGantiHapusDanKirimFotoBerhasilMenyimpanFotoBytesKeSumber() = runTest {
+        val sumber = SumberLaporanPalsu()
+        val viewModel = FormLaporanViewModel(sumber)
+        val fotoAwal = byteArrayOf(1, 2, 3)
+        val fotoPengganti = byteArrayOf(9, 8, 7, 6)
+
+        viewModel.lampirkanFoto(fotoAwal)
+        assertTrue(fotoAwal.contentEquals(viewModel.uiState.value.fotoBytes))
+        assertTrue(viewModel.uiState.value.adaFoto)
+
+        // Pembatalan picker (null) tidak menghapus foto yang sudah terlampir.
+        viewModel.lampirkanFoto(null)
+        assertTrue(fotoAwal.contentEquals(viewModel.uiState.value.fotoBytes))
+
+        viewModel.lampirkanFoto(fotoPengganti)
+        assertTrue(fotoPengganti.contentEquals(viewModel.uiState.value.fotoBytes))
+
+        viewModel.hapusFoto()
+        assertNull(viewModel.uiState.value.fotoBytes)
+        assertFalse(viewModel.uiState.value.adaFoto)
+
+        viewModel.ubahJudul("Proyektor buram")
+        viewModel.ubahLokasi("GKU 2 R101")
+        viewModel.lampirkanFoto(fotoPengganti)
+        viewModel.kirim()
+        advanceUntilIdle()
+
+        val tersimpan = sumber.pantauSemua().first().last()
+        assertTrue(fotoPengganti.contentEquals(tersimpan.fotoBytes))
+        assertNull(viewModel.uiState.value.fotoBytes)
+    }
+
+    @Test
+    fun izinKameraDitolakTidakMenghalangiKirimLaporanDanTerhapusSaatFotoDilampirkan() = runTest {
+        val sumber = SumberLaporanPalsu()
+        val viewModel = FormLaporanViewModel(sumber)
+        val jumlahAwal = sumber.semua().size
+
+        viewModel.ubahJudul("Keran air patah")
+        viewModel.ubahLokasi("Labtek 3 Lt 1")
+        viewModel.tandaiIzinKameraDitolak()
+
+        assertTrue(viewModel.uiState.value.izinKameraDitolak)
+        assertTrue(viewModel.uiState.value.bisaKirim)
+
+        viewModel.kirim()
+        advanceUntilIdle()
+
+        assertEquals(jumlahAwal + 1, sumber.semua().size)
+        assertEquals("Laporan terkirim", viewModel.uiState.value.pesan)
+        assertFalse(viewModel.uiState.value.izinKameraDitolak)
+
+        // Jika sebelumnya ditolak lalu pengguna memilih/mengambil foto, status ditolak ikut dibersihkan.
+        viewModel.tandaiIzinKameraDitolak()
+        viewModel.lampirkanFoto(byteArrayOf(4, 5))
+        assertFalse(viewModel.uiState.value.izinKameraDitolak)
+        assertTrue(viewModel.uiState.value.adaFoto)
+    }
+
     private fun buatSumberKirim(
         saatKirim: suspend (Laporan) -> Laporan,
     ): Sumber<Laporan> = object : Sumber<Laporan> {
