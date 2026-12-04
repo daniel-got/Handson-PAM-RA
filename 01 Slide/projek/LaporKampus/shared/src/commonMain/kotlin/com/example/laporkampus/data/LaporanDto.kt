@@ -62,3 +62,15 @@ fun LaporanDto.keLaporan(): Laporan {
         deskripsi = body.replace('\n', ' ').trim(),
     )
 }
+
+fun Laporan.keLaporanBaruDto(): LaporanBaruDto {
+    val isiBody = buildString {
+        append("Lokasi: $lokasi")
+        append("\nKategori: $kategori")
+        append("\nUrgensi: $urgensi")
+        if (deskripsi.isNotBlank()) {
+            append("\n$deskripsi")
+        }
+    }
+    return LaporanBaruDto(title = judul, body = isiBody)
+}

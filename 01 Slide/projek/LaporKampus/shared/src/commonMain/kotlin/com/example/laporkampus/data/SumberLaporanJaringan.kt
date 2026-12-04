@@ -32,15 +32,7 @@ class SumberLaporanJaringan(
     override fun pantauSemua(): Flow<List<Laporan>> = daftar.asStateFlow()
 
     override suspend fun kirim(baru: Laporan): Laporan {
-        val isiBody = buildString {
-            append("Lokasi: ${baru.lokasi}")
-            append("\nKategori: ${baru.kategori}")
-            append("\nUrgensi: ${baru.urgensi}")
-            if (baru.deskripsi.isNotBlank()) {
-                append("\n${baru.deskripsi}")
-            }
-        }
-        val respons = api.kirim(LaporanBaruDto(title = baru.judul, body = isiBody))
+        val respons = api.kirim(baru.keLaporanBaruDto())
         val idUnik = maxOf(
             respons.id,
             ((daftar.value.maxOfOrNull { it.id } ?: 0) + 1),
