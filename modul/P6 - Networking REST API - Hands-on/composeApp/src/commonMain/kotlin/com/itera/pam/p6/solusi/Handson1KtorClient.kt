@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.serialization.kotlinx.json.json
@@ -36,6 +37,10 @@ val client: HttpClient = HttpClient {
     install(ContentNegotiation) {
         json(Json { ignoreUnknownKeys = true })
     }
+    install(HttpTimeout) {
+        requestTimeoutMillis = 10_000
+    }
+    expectSuccess = true
 }
 
 suspend fun fetchUsers(): List<RemoteUser> =
@@ -52,7 +57,7 @@ fun Handson1ScreenSolusi() {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message ?: "Gagal mengambil data"
+            error = pesanUntuk(e)
         }
     }
 
