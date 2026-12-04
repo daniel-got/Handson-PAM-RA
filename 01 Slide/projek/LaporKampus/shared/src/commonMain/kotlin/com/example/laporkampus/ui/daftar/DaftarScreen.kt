@@ -3,12 +3,16 @@ package com.example.laporkampus.ui.daftar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -56,12 +60,39 @@ fun DaftarKonten(
         }
 
         is DaftarUiState.Berhasil -> {
-            LayarDaftar(
-                daftarLaporan = state.laporan,
-                onPilihLaporan = onPilihLaporan,
-                onTambahLaporan = onTambahLaporan,
-                modifier = modifier,
-            )
+            Column(modifier = modifier.fillMaxSize()) {
+                state.pesanOffline?.let { pesan ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.fillMaxWidth().testTag("banner_offline"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = pesan,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = onCobaLagi) {
+                                Text("Coba lagi")
+                            }
+                        }
+                    }
+                }
+
+                LayarDaftar(
+                    daftarLaporan = state.laporan,
+                    onPilihLaporan = onPilihLaporan,
+                    onTambahLaporan = onTambahLaporan,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         is DaftarUiState.Gagal -> {
@@ -100,4 +131,3 @@ private fun PesanGagal(
         }
     }
 }
-

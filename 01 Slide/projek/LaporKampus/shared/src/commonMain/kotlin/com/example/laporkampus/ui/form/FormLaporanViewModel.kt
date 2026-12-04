@@ -2,46 +2,107 @@ package com.example.laporkampus.ui.form
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.laporkampus.data.DrafFormulir
+import com.example.laporkampus.data.PenyimpanDraf
 import com.example.laporkampus.data.PenyimpananLaporan
 import com.example.laporkampus.data.Sumber
 import com.example.laporkampus.data.pesanUntuk
 import com.example.laporkampus.model.Laporan
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@OptIn(FlowPreview::class)
 class FormLaporanViewModel(
     private val sumber: Sumber<Laporan> = PenyimpananLaporan,
+    private val penyimpanDraf: PenyimpanDraf? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FormLaporanUiState())
     val uiState: StateFlow<FormLaporanUiState> = _uiState.asStateFlow()
+    private var sudahDiubahPelapor = false
 
-    fun ubahJudul(nilai: String) {
-        _uiState.update { it.copy(judul = nilai.take(BATAS_JUDUL), pengirimanBerhasil = false, pesan = null) }
+    init {
+        if (penyimpanDraf != null) {
+            viewModelScope.launch {
+                val draf = penyimpanDraf.muat()
+                if (draf != null && !sudahDiubahPelapor) {
+                    _uiState.update {
+                        it.copy(
+                            judul = draf.judul.take(BATAS_JUDUL),
+                            lokasi = draf.lokasi,
+                            kategori = draf.kategori,
+                            urgensi = draf.urgensi,
+                            deskripsi = draf.deskripsi,
+                        )
+                    }
+                }
+            }
+
+            viewModelScope.launch {
+                _uiState
+                    .map {
+                        DrafFormulir(
+                            judul = it.judul,
+                            lokasi = it.lokasi,
+                            kategori = it.kategori,
+                            urgensi = it.urgensi,
+                            deskripsi = it.deskripsi,
+                        )
+                    }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .debounce(500)
+                    .collect { draf ->
+                        if (draf == DrafFormulir()) {
+                            penyimpanDraf.hapus()
+                        } else {
+                            penyimpanDraf.simpan(draf)
+                        }
+                    }
+            }
+        }
     }
 
-    fun ubahLokasi(nilai: String) {
-        _uiState.update { it.copy(lokasi = nilai, pengirimanBerhasil = false, pesan = null) }
+    fun ubahJudul(nilai: String) = perbaruiInput {
+        it.copy(judul = nilai.take(BATAS_JUDUL))
     }
 
-    fun ubahKategori(nilai: String) {
-        _uiState.update { it.copy(kategori = nilai, pengirimanBerhasil = false, pesan = null) }
+    fun ubahLokasi(nilai: String) = perbaruiInput {
+        it.copy(lokasi = nilai)
     }
 
-    fun ubahUrgensi(nilai: String) {
-        _uiState.update { it.copy(urgensi = nilai, pengirimanBerhasil = false, pesan = null) }
+    fun ubahKategori(nilai: String) = perbaruiInput {
+        it.copy(kategori = nilai)
     }
 
-    fun ubahDeskripsi(nilai: String) {
-        _uiState.update { it.copy(deskripsi = nilai, pengirimanBerhasil = false, pesan = null) }
+    fun ubahUrgensi(nilai: String) = perbaruiInput {
+        it.copy(urgensi = nilai)
+    }
+
+    fun ubahDeskripsi(nilai: String) = perbaruiInput {
+        it.copy(deskripsi = nilai)
+    }
+
+    private inline fun perbaruiInput(ubah: (FormLaporanUiState) -> FormLaporanUiState) {
+        sudahDiubahPelapor = true
+        _uiState.update { ubah(it).copy(pengirimanBerhasil = false, pesan = null) }
     }
 
     fun kosongkan() {
+        sudahDiubahPelapor = true
         _uiState.value = FormLaporanUiState()
+        if (penyimpanDraf != null) {
+            viewModelScope.launch { penyimpanDraf.hapus() }
+        }
     }
 
     fun bersihkanPesan() {
@@ -67,6 +128,7 @@ class FormLaporanViewModel(
                         deskripsi = saatIni.deskripsi.trim(),
                     ),
                 )
+                penyimpanDraf?.hapus()
                 _uiState.value = FormLaporanUiState(
                     pengirimanBerhasil = true,
                     idLaporanBaru = tersimpan.id,

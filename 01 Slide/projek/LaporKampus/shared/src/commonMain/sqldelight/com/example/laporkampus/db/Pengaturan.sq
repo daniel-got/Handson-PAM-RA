@@ -1,0 +1,12 @@
+CREATE TABLE Pengaturan (
+    id INTEGER NOT NULL PRIMARY KEY,
+    namaPelapor TEXT NOT NULL DEFAULT 'Daniel Calvin Simanjuntak',
+    temaGelap INTEGER NOT NULL DEFAULT 0
+);
+
+ambilPengaturan:
+SELECT * FROM Pengaturan WHERE id = 1;
+
+simpanPengaturan:
+INSERT OR REPLACE INTO Pengaturan (id, namaPelapor, temaGelap)
+VALUES (1, ?, ?);

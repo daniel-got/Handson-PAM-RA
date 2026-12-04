@@ -1,5 +1,7 @@
 package com.example.laporkampus
 
+import com.example.laporkampus.data.DrafFormulir
+import com.example.laporkampus.data.PenyimpanDraf
 import com.example.laporkampus.data.Sumber
 import com.example.laporkampus.data.SumberLaporanPalsu
 import com.example.laporkampus.model.Laporan
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -22,6 +25,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -155,6 +159,51 @@ class FormLaporanViewModelTest {
         assertFalse(viewModel.uiState.value.pengirimanBerhasil)
         assertEquals(null, viewModel.uiState.value.idLaporanBaru)
         assertEquals(null, viewModel.uiState.value.pesan)
+    }
+
+    @Test
+    fun drafDipulihkanDisimpanOtomatisSetelahDebounceDanDihapusSaatKirimBerhasil() = runTest {
+        val drafUji = object : PenyimpanDraf {
+            var tersimpan: DrafFormulir? = DrafFormulir(
+                judul = "Kran bocor",
+                lokasi = "Labtek 1",
+                kategori = "Air & Sanitasi",
+                urgensi = "Sedang",
+                deskripsi = "Draf lama",
+            )
+            var jumlahSimpan = 0
+            var jumlahHapus = 0
+
+            override suspend fun muat(): DrafFormulir? = tersimpan
+            override suspend fun simpan(draf: DrafFormulir) {
+                jumlahSimpan += 1
+                tersimpan = draf
+            }
+            override suspend fun hapus() {
+                jumlahHapus += 1
+                tersimpan = null
+            }
+        }
+        val viewModel = FormLaporanViewModel(SumberLaporanPalsu(), drafUji)
+        runCurrent()
+
+        assertEquals("Kran bocor", viewModel.uiState.value.judul)
+        assertEquals("Labtek 1", viewModel.uiState.value.lokasi)
+
+        viewModel.ubahJudul("Kran patah")
+        advanceTimeBy(499)
+        runCurrent()
+        assertEquals(0, drafUji.jumlahSimpan)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(1, drafUji.jumlahSimpan)
+        assertEquals("Kran patah", drafUji.tersimpan?.judul)
+
+        viewModel.kirim()
+        advanceUntilIdle()
+        assertTrue(drafUji.jumlahHapus >= 1)
+        assertNull(drafUji.tersimpan)
     }
 
     private fun buatSumberKirim(
