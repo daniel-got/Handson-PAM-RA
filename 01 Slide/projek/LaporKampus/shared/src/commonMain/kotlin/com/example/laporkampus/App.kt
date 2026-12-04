@@ -31,6 +31,7 @@ import com.example.laporkampus.nav.TAB
 import com.example.laporkampus.nav.pindahTab
 import com.example.laporkampus.ui.asisten.LayarAsisten
 import com.example.laporkampus.ui.daftar.LayarDaftar
+import com.example.laporkampus.ui.detail.DetailViewModel
 import com.example.laporkampus.ui.detail.LayarDetail
 import com.example.laporkampus.ui.form.FormLaporanScreen
 import com.example.laporkampus.ui.form.FormLaporanViewModel
@@ -88,8 +89,13 @@ fun App() {
 
                 composable<RuteDetail> { entry ->
                     val rute = entry.toRoute<RuteDetail>()
+                    val detailViewModel: DetailViewModel = viewModel {
+                        DetailViewModel(rute.id, PenyimpananLaporan)
+                    }
+                    val state by detailViewModel.uiState.collectAsStateWithLifecycle()
+
                     LayarDetail(
-                        id = rute.id,
+                        state = state,
                         onKembali = { nav.popBackStack() },
                     )
                 }
