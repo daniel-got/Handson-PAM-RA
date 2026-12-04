@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,9 +56,17 @@ private val PILIHAN_URGENSI = listOf("Rendah", "Sedang", "Tinggi")
 fun FormLaporanScreen(
     viewModel: FormLaporanViewModel = viewModel { FormLaporanViewModel() },
     onKembali: () -> Unit = {},
+    onBerhasilKirim: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.idLaporanBaru) {
+        val idBaru = uiState.idLaporanBaru
+        if (idBaru != null) {
+            onBerhasilKirim(idBaru)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

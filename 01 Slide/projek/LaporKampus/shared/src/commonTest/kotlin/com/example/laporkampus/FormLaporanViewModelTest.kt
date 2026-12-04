@@ -88,7 +88,11 @@ class FormLaporanViewModelTest {
         assertEquals("Air menetes ke lantai", tersimpan.deskripsi)
 
         assertEquals(
-            FormLaporanUiState(pengirimanBerhasil = true, pesan = "Laporan terkirim"),
+            FormLaporanUiState(
+                pengirimanBerhasil = true,
+                idLaporanBaru = tersimpan.id,
+                pesan = "Laporan terkirim",
+            ),
             viewModel.uiState.value,
         )
     }
@@ -144,10 +148,12 @@ class FormLaporanViewModelTest {
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.sedangMengirim)
         assertTrue(viewModel.uiState.value.pengirimanBerhasil)
+        assertEquals(99, viewModel.uiState.value.idLaporanBaru)
         assertEquals("Laporan terkirim", viewModel.uiState.value.pesan)
 
         viewModel.bersihkanPesan()
         assertFalse(viewModel.uiState.value.pengirimanBerhasil)
+        assertEquals(null, viewModel.uiState.value.idLaporanBaru)
         assertEquals(null, viewModel.uiState.value.pesan)
     }
 

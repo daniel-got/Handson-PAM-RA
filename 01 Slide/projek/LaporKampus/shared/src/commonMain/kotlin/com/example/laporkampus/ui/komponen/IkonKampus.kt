@@ -99,4 +99,53 @@ object IkonKampus {
             close()
         }
     }
+
+    val Beranda: ImageVector by lazy {
+        ikon24("Beranda") {
+            moveTo(10f, 20f)
+            verticalLineTo(14f)
+            horizontalLineTo(14f)
+            verticalLineTo(20f)
+            horizontalLineTo(19f)
+            verticalLineTo(12f)
+            horizontalLineTo(22f)
+            lineTo(12f, 3f)
+            lineTo(2f, 12f)
+            horizontalLineTo(5f)
+            verticalLineTo(20f)
+            close()
+        }
+    }
+
+    val Asisten: ImageVector by lazy {
+        ikon24("Asisten") {
+            moveTo(12f, 2f)
+            lineTo(14.5f, 8.5f)
+            lineTo(21f, 11f)
+            lineTo(14.5f, 13.5f)
+            lineTo(12f, 20f)
+            lineTo(9.5f, 13.5f)
+            lineTo(3f, 11f)
+            lineTo(9.5f, 8.5f)
+            close()
+        }
+    }
+
+    val Profil: ImageVector by lazy {
+        ikon24("Profil") {
+            moveTo(12f, 12f)
+            curveTo(14.21f, 12f, 16f, 10.21f, 16f, 8f)
+            curveTo(16f, 5.79f, 14.21f, 4f, 12f, 4f)
+            curveTo(9.79f, 4f, 8f, 5.79f, 8f, 8f)
+            curveTo(8f, 10.21f, 9.79f, 12f, 12f, 12f)
+            close()
+            moveTo(12f, 14f)
+            curveTo(9.33f, 14f, 4f, 15.34f, 4f, 18f)
+            verticalLineTo(20f)
+            horizontalLineTo(20f)
+            verticalLineTo(18f)
+            curveTo(20f, 15.34f, 14.67f, 14f, 12f, 14f)
+            close()
+        }
+    }
 }

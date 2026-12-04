@@ -8,6 +8,7 @@ data class FormLaporanUiState(
     val deskripsi: String = "",
     val sedangMengirim: Boolean = false,
     val pengirimanBerhasil: Boolean = false,
+    val idLaporanBaru: Int? = null,
     val pesan: String? = null,
 ) {
     val pesanGalatJudul: String?

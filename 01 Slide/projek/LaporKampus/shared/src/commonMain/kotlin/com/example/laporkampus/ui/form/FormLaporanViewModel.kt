@@ -44,17 +44,19 @@ class FormLaporanViewModel(
     }
 
     fun bersihkanPesan() {
-        _uiState.update { it.copy(pengirimanBerhasil = false, pesan = null) }
+        _uiState.update { it.copy(pengirimanBerhasil = false, idLaporanBaru = null, pesan = null) }
     }
 
     fun kirim() {
         val saatIni = _uiState.value
         if (!saatIni.bisaKirim) return
 
-        _uiState.update { it.copy(sedangMengirim = true, pengirimanBerhasil = false, pesan = null) }
+        _uiState.update {
+            it.copy(sedangMengirim = true, pengirimanBerhasil = false, idLaporanBaru = null, pesan = null)
+        }
         viewModelScope.launch {
             try {
-                sumber.kirim(
+                val tersimpan = sumber.kirim(
                     Laporan(
                         id = 0,
                         judul = saatIni.judul.trim(),
@@ -66,6 +68,7 @@ class FormLaporanViewModel(
                 )
                 _uiState.value = FormLaporanUiState(
                     pengirimanBerhasil = true,
+                    idLaporanBaru = tersimpan.id,
                     pesan = "Laporan terkirim",
                 )
             } catch (e: CancellationException) {
