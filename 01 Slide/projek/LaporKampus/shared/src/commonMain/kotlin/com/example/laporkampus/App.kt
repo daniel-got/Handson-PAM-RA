@@ -1,13 +1,24 @@
 package com.example.laporkampus
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.laporkampus.data.PenyimpananLaporan
@@ -16,6 +27,8 @@ import com.example.laporkampus.nav.RuteBeranda
 import com.example.laporkampus.nav.RuteDetail
 import com.example.laporkampus.nav.RuteForm
 import com.example.laporkampus.nav.RuteProfil
+import com.example.laporkampus.nav.TAB
+import com.example.laporkampus.nav.pindahTab
 import com.example.laporkampus.ui.asisten.LayarAsisten
 import com.example.laporkampus.ui.daftar.LayarDaftar
 import com.example.laporkampus.ui.detail.LayarDetail
@@ -28,56 +41,84 @@ import com.example.laporkampus.ui.profil.LayarProfil
 fun App() {
     MaterialTheme {
         val nav = rememberNavController()
+        val entryAktif by nav.currentBackStackEntryAsState()
+        val tampilkanBottomBar = TAB.any { tab ->
+            entryAktif?.destination?.hasRoute(tab.rute::class) == true
+        }
 
-        NavHost(
-            navController = nav,
-            startDestination = RuteBeranda,
-        ) {
-            composable<RuteBeranda> {
-                val daftarLaporan by PenyimpananLaporan
-                    .pantauSemua()
-                    .collectAsStateWithLifecycle(initialValue = emptyList())
+        Scaffold(
+            bottomBar = {
+                if (tampilkanBottomBar) {
+                    NavigationBar {
+                        TAB.forEach { tab ->
+                            NavigationBarItem(
+                                selected = entryAktif?.destination?.hasRoute(tab.rute::class) == true,
+                                onClick = { pindahTab(nav, tab.rute) },
+                                icon = { Icon(tab.ikon, contentDescription = null) },
+                                label = { Text(tab.label) },
+                            )
+                        }
+                    }
+                }
+            },
+        ) { innerPadding ->
+            val bottomPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding())
+            NavHost(
+                navController = nav,
+                startDestination = RuteBeranda,
+                modifier = Modifier
+                    .padding(bottomPadding)
+                    .consumeWindowInsets(bottomPadding),
+            ) {
+                composable<RuteBeranda> {
+                    val daftarLaporan by PenyimpananLaporan
+                        .pantauSemua()
+                        .collectAsStateWithLifecycle(initialValue = emptyList())
 
-                LayarDaftar(
-                    daftarLaporan = daftarLaporan,
-                    onPilihLaporan = { laporan ->
-                        nav.navigate(RuteDetail(laporan.id))
-                    },
-                    onTambahLaporan = {
-                        nav.navigate(RuteForm())
-                    },
-                )
-            }
-
-            composable<RuteDetail> { entry ->
-                val rute = entry.toRoute<RuteDetail>()
-                LayarDetail(
-                    id = rute.id,
-                    onKembali = { nav.popBackStack() },
-                )
-            }
-
-            composable<RuteForm> {
-                val formViewModel: FormLaporanViewModel = viewModel {
-                    FormLaporanViewModel(PenyimpananLaporan)
+                    LayarDaftar(
+                        daftarLaporan = daftarLaporan,
+                        onPilihLaporan = { laporan ->
+                            nav.navigate(RuteDetail(laporan.id))
+                        },
+                        onTambahLaporan = {
+                            nav.navigate(RuteForm())
+                        },
+                    )
                 }
 
-                FormLaporanScreen(
-                    viewModel = formViewModel,
-                    onKembali = { nav.popBackStack() },
-                    onBerhasilKirim = {
-                        formViewModel.bersihkanPesan()
-                        nav.popBackStack()
-                    },
-                )
-            }
+                composable<RuteDetail> { entry ->
+                    val rute = entry.toRoute<RuteDetail>()
+                    LayarDetail(
+                        id = rute.id,
+                        onKembali = { nav.popBackStack() },
+                    )
+                }
 
-            composable<RuteAsisten> {
-                LayarAsisten()
-            }
+                composable<RuteForm> {
+                    val formViewModel: FormLaporanViewModel = viewModel {
+                        FormLaporanViewModel(PenyimpananLaporan)
+                    }
 
-            composable<RuteProfil> {
-                LayarProfil()
+                    FormLaporanScreen(
+                        viewModel = formViewModel,
+                        onKembali = { nav.popBackStack() },
+                        onBerhasilKirim = { idBaru ->
+                            formViewModel.bersihkanPesan()
+                            nav.navigate(RuteDetail(idBaru)) {
+                                popUpTo<RuteBeranda>()
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+
+                composable<RuteAsisten> {
+                    LayarAsisten()
+                }
+
+                composable<RuteProfil> {
+                    LayarProfil()
+                }
             }
         }
     }
