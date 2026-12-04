@@ -42,22 +42,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.laporkampus.model.GEDUNG
+import com.example.laporkampus.model.KATEGORI
+import com.example.laporkampus.model.URGENSI
 import com.example.laporkampus.platform.rememberAmbilFoto
 import com.example.laporkampus.platform.rememberBukaPengaturan
 import com.example.laporkampus.ui.komponen.IkonKampus
 import com.example.laporkampus.ui.komponen.KolomTeks
-
-private val PILIHAN_KATEGORI = listOf(
-    "AC",
-    "Listrik",
-    "Proyektor",
-    "Air & Sanitasi",
-    "Bangunan",
-    "Jaringan",
-    "Lainnya",
-)
-
-private val PILIHAN_URGENSI = listOf("Rendah", "Sedang", "Tinggi")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,8 +120,19 @@ fun FormLaporanScreen(
             )
 
             PilihanChip(
+                judul = "Gedung ITERA",
+                pilihan = GEDUNG,
+                terpilih = GEDUNG.firstOrNull {
+                    uiState.lokasi.equals(it, ignoreCase = true) ||
+                        uiState.lokasi.startsWith("$it ", ignoreCase = true)
+                }.orEmpty(),
+                enabled = !uiState.sedangMengirim,
+                onPilih = viewModel::ubahLokasi,
+            )
+
+            PilihanChip(
                 judul = "Kategori",
-                pilihan = PILIHAN_KATEGORI,
+                pilihan = KATEGORI,
                 terpilih = uiState.kategori,
                 enabled = !uiState.sedangMengirim,
                 onPilih = viewModel::ubahKategori,
@@ -138,7 +140,7 @@ fun FormLaporanScreen(
 
             PilihanChip(
                 judul = "Urgensi",
-                pilihan = PILIHAN_URGENSI,
+                pilihan = URGENSI,
                 terpilih = uiState.urgensi,
                 enabled = !uiState.sedangMengirim,
                 onPilih = viewModel::ubahUrgensi,

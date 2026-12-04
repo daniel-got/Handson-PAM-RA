@@ -7,7 +7,9 @@ import com.example.laporkampus.data.PenyimpanDraf
 import com.example.laporkampus.data.PenyimpananLaporan
 import com.example.laporkampus.data.Sumber
 import com.example.laporkampus.data.pesanUntuk
+import com.example.laporkampus.model.KATEGORI
 import com.example.laporkampus.model.Laporan
+import com.example.laporkampus.model.URGENSI
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,6 +105,25 @@ class FormLaporanViewModel(
 
     fun tandaiIzinKameraDitolak() {
         _uiState.update { it.copy(izinKameraDitolak = true) }
+    }
+
+    fun terapkanSaran(
+        kategori: String,
+        lokasi: String,
+        urgensi: String,
+        deskripsi: String,
+    ) {
+        if (kategori.isBlank() && lokasi.isBlank() && urgensi.isBlank() && deskripsi.isBlank()) {
+            return
+        }
+        perbaruiInput { state ->
+            state.copy(
+                lokasi = lokasi.trim().ifBlank { state.lokasi },
+                kategori = kategori.trim().takeIf { it in KATEGORI } ?: state.kategori,
+                urgensi = urgensi.trim().takeIf { it in URGENSI } ?: state.urgensi,
+                deskripsi = deskripsi.trim().ifBlank { state.deskripsi },
+            )
+        }
     }
 
     private inline fun perbaruiInput(ubah: (FormLaporanUiState) -> FormLaporanUiState) {

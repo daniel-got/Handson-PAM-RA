@@ -24,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.laporkampus.ai.buatAsistenDefault
 import com.example.laporkampus.data.DriverFactory
 import com.example.laporkampus.data.LaporanApi
 import com.example.laporkampus.data.PengaturanAplikasi
@@ -44,6 +45,7 @@ import com.example.laporkampus.nav.RuteForm
 import com.example.laporkampus.nav.RuteProfil
 import com.example.laporkampus.nav.TAB
 import com.example.laporkampus.nav.pindahTab
+import com.example.laporkampus.ui.asisten.AsistenViewModel
 import com.example.laporkampus.ui.asisten.LayarAsisten
 import com.example.laporkampus.ui.daftar.DaftarScreen
 import com.example.laporkampus.ui.daftar.DaftarViewModel
@@ -72,9 +74,11 @@ private class PengaturanMemori : PengaturanSumber {
 @Composable
 fun App(driverFactory: DriverFactory? = null) {
     val db = remember(driverFactory) { driverFactory?.let { LaporKampusDb(it.createDriver()) } }
-    val sumber: Sumber<Laporan> = remember(db) {
+    val httpClient = remember { buatClient() }
+    val asistenLaporan = remember(httpClient) { buatAsistenDefault(httpClient) }
+    val sumber: Sumber<Laporan> = remember(db, httpClient) {
         if (db != null) {
-            SumberLaporanOffline(db, LaporanApi(buatClient()))
+            SumberLaporanOffline(db, LaporanApi(httpClient))
         } else {
             SumberLaporanPalsu()
         }
@@ -151,9 +155,17 @@ fun App(driverFactory: DriverFactory? = null) {
                     )
                 }
 
-                composable<RuteForm> {
+                composable<RuteForm> { entry ->
+                    val rute = entry.toRoute<RuteForm>()
                     val formViewModel: FormLaporanViewModel = viewModel {
-                        FormLaporanViewModel(sumber, penyimpanDraf)
+                        FormLaporanViewModel(sumber, penyimpanDraf).apply {
+                            terapkanSaran(
+                                kategori = rute.kategori,
+                                lokasi = rute.lokasi,
+                                urgensi = rute.urgensi,
+                                deskripsi = rute.deskripsi,
+                            )
+                        }
                     }
 
                     FormLaporanScreen(
@@ -170,7 +182,22 @@ fun App(driverFactory: DriverFactory? = null) {
                 }
 
                 composable<RuteAsisten> {
-                    LayarAsisten()
+                    val asistenViewModel: AsistenViewModel = viewModel {
+                        AsistenViewModel(asistenLaporan)
+                    }
+                    LayarAsisten(
+                        viewModel = asistenViewModel,
+                        onPakaiSaran = { saran, deskripsiInput ->
+                            nav.navigate(
+                                RuteForm(
+                                    kategori = saran.kategori,
+                                    lokasi = saran.gedung,
+                                    urgensi = saran.urgensi,
+                                    deskripsi = deskripsiInput.trim().ifBlank { saran.alasan },
+                                ),
+                            )
+                        },
+                    )
                 }
 
                 composable<RuteProfil> {

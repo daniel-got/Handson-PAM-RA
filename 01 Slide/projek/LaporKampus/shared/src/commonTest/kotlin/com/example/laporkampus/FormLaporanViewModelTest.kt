@@ -266,6 +266,43 @@ class FormLaporanViewModelTest {
         assertTrue(viewModel.uiState.value.adaFoto)
     }
 
+    @Test
+    fun terapkanSaranMengisiFormDariAsistenTanpaTertimpaDrafDanTetapBisaDiedit() = runTest {
+        val drafLama = object : PenyimpanDraf {
+            override suspend fun muat(): DrafFormulir = DrafFormulir(
+                judul = "Draf lama",
+                lokasi = "Gedung C",
+                kategori = "Bangunan",
+                urgensi = "Rendah",
+                deskripsi = "Draf lama deskripsi",
+            )
+            override suspend fun simpan(draf: DrafFormulir) {}
+            override suspend fun hapus() {}
+        }
+        val viewModel = FormLaporanViewModel(SumberLaporanPalsu(), drafLama)
+
+        viewModel.terapkanSaran(
+            kategori = "Proyektor",
+            lokasi = "GKU 1",
+            urgensi = "Tinggi",
+            deskripsi = "Proyektor ruang 201 tidak menyala",
+        )
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertEquals("", state.judul)
+        assertEquals("GKU 1", state.lokasi)
+        assertEquals("Proyektor", state.kategori)
+        assertEquals("Tinggi", state.urgensi)
+        assertEquals("Proyektor ruang 201 tidak menyala", state.deskripsi)
+
+        // Tetap dapat disunting sebelum dikirim manual
+        viewModel.ubahJudul("Proyektor R201 mati")
+        viewModel.ubahLokasi("GKU 1 R201")
+        assertEquals("GKU 1 R201", viewModel.uiState.value.lokasi)
+        assertTrue(viewModel.uiState.value.bisaKirim)
+    }
+
     private fun buatSumberKirim(
         saatKirim: suspend (Laporan) -> Laporan,
     ): Sumber<Laporan> = object : Sumber<Laporan> {

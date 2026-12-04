@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.StringReader
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -7,6 +9,50 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.sqlDelight)
+}
+
+abstract class GenerateKonfigAiTask : DefaultTask() {
+    @get:Input
+    abstract val geminiApiKey: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val packageDir = outputDir.get().asFile.resolve("com/example/laporkampus/ai")
+        packageDir.mkdirs()
+        val escaped = geminiApiKey.get()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("$", "\\$")
+        packageDir.resolve("KonfigAi.kt").writeText(
+            """
+            package com.example.laporkampus.ai
+
+            internal object KonfigAi {
+                const val GEMINI_API_KEY: String = "$escaped"
+            }
+            """.trimIndent() + "\n"
+        )
+    }
+}
+
+val localPropsFile = rootProject.layout.projectDirectory.file("local.properties")
+val localPropsText = providers.fileContents(localPropsFile).asText.orElse("")
+val envGeminiKey = providers.environmentVariable("GEMINI_API_KEY").orElse("")
+val resolvedGeminiKey = localPropsText.zip(envGeminiKey) { propsText, envKey ->
+    val props = Properties()
+    if (propsText.isNotEmpty()) {
+        props.load(StringReader(propsText))
+    }
+    props.getProperty("GEMINI_API_KEY")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: envKey.trim()
+}
+
+val generateKonfigAi = tasks.register<GenerateKonfigAiTask>("generateKonfigAi") {
+    geminiApiKey.set(resolvedGeminiKey)
+    outputDir.set(layout.buildDirectory.dir("generated/konfig/commonMain/kotlin"))
 }
 
 kotlin {
@@ -48,7 +94,9 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.sqldelight.android.driver)
         }
-        commonMain.dependencies {
+        commonMain {
+            kotlin.srcDir(generateKonfigAi.flatMap { it.outputDir })
+            dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -64,6 +112,7 @@ kotlin {
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.sqldelight.coroutines)
+            }
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
