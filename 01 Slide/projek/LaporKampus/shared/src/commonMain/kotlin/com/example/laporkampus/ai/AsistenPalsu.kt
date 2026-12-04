@@ -76,3 +76,11 @@ class AsistenPalsu(
     private fun String.mengandungSalahSatu(vararg kata: String): Boolean =
         kata.any { contains(it) }
 }
+
+class AsistenGagal(
+    private val pesan: String = "Gagal meminta saran AI (simulasi gagal).",
+    override val modeDemo: Boolean = false,
+) : AsistenLaporan {
+    override suspend fun sarankan(isi: String): Result<SaranLaporan> =
+        Result.failure(IllegalStateException(pesan))
+}

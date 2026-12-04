@@ -1,5 +1,6 @@
 package com.example.laporkampus
 
+import com.example.laporkampus.ai.AsistenGagal
 import com.example.laporkampus.ai.AsistenLaporan
 import com.example.laporkampus.ai.AsistenPalsu
 import com.example.laporkampus.ai.SaranLaporan
@@ -88,11 +89,7 @@ class AsistenViewModelTest {
 
     @Test
     fun mintaSaranGagalMenghasilkanAsistenUiStateGagal() = runTest {
-        val asistenGagal = object : AsistenLaporan {
-            override val modeDemo: Boolean = false
-            override suspend fun sarankan(isi: String): Result<SaranLaporan> =
-                Result.failure(IllegalStateException("Kuota permintaan AI sedang penuh."))
-        }
+        val asistenGagal = AsistenGagal(pesan = "Kuota permintaan AI sedang penuh.")
         val viewModel = AsistenViewModel(asistenGagal)
 
         viewModel.ubahDeskripsi("AC bocor di GKU 2")
